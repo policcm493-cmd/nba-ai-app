@@ -1,6 +1,6 @@
 import numpy as np
 import math
-import pandas as pd
+import csv, os
 import os
 from datetime import datetime
 
@@ -24,24 +24,16 @@ def prob_over(proyeccion, linea, std):
 def cuota_a_prob(cuota):
     return abs(cuota) / (abs(cuota) + 100) if cuota < 0 else 100 / (cuota + 100)
 
-def guardar_pick(evento, seleccion, momio, prob_ia, edge):
-    nuevo = pd.DataFrame([{
-        "Fecha": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "Partido": evento,
-        "Jugada": seleccion,
-        "Momio": momio,
-        "Prob_IA": f"{prob_ia*100:.1f}%",
-        "Ventaja": f"{edge:+.1f}%",
-        "Estado": "Pendiente"
-    }])
-    if os.path.exists(ARCHIVO_PICKS):
-        df = pd.concat([pd.read_csv(ARCHIVO_PICKS), nuevo], ignore_index=True)
-    else:
-        df = nuevo
-    df.to_csv(ARCHIVO_PICKS, index=False)
+def guardar_pick(fecha, partido, jugada, momio, prob_ia, ventaja):
+    existe = os.path.exists(ARCHIVO_PICKS)
+    with open(ARCHIVO_PICKS, "a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        if not existe:
+            w.writerow(["Fecha", "Partido", "Jugada", "Momio", "Prob_IA", "Ventaja", "Estado"])
+        w.writerow([fecha, partido, jugada, momio, prob_ia, ventaja, "Pendiente"])
 
 def cargar_picks():
     if os.path.exists(ARCHIVO_PICKS):
-        return pd.read_csv(ARCHIVO_PICKS)
-    return pd.DataFrame(columns=["Fecha", "Partido", "Jugada", "Momio", "Prob_IA", "Ventaja", "Estado"])
-
+        with open(ARCHIVO_PICKS, "r", encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+    return []

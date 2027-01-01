@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 import streamlit as st
 import math, json, urllib.request, os
 from datos import DATOS_DEMO_HOY
@@ -8,8 +9,8 @@ st.title("🏀 Pronósticos NBA & Player Props")
 st.caption("Actualización diaria automática • Probabilidad real vs. Cuota de casa")
 
 @st.cache_data(ttl=600)
-def obtener_cartelera_en_vivo():
-    url = "".join(["https://", "site.api.", "espn", ".com/apis/site/v2/sports/basketball/nba/scoreboard"])
+def obtener_cartelera_en_vivo(fecha_str=None):
+    url = "".join(["https://", "site.api.", "espn", ".com/apis/site/v2/sports/basketball/nba/scoreboard"]) + (f"?dates={fecha_str}" if fecha_str else "")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=8) as r:
         data = json.loads(r.read().decode())
@@ -40,10 +41,13 @@ def obtener_cartelera_en_vivo():
         })
     return lista
 
+fecha_cal = st.date_input("📅 Selecciona la fecha de la jornada:", value=datetime.now().date())
+fecha_elegida = fecha_cal.strftime("%Y%m%d")
 try:
-    partidos = obtener_cartelera_en_vivo()
+    partidos = obtener_cartelera_en_vivo(fecha_elegida)
     st.sidebar.success("🟢 Conectado en vivo (Auto-actualizable)")
-except Exception:
+except Exception as e:
+    st.error(f'Error conexión: {e}')
     partidos = DATOS_DEMO_HOY
     st.sidebar.info("🟡 Modo local (En la nube se conecta solo)")
 
@@ -120,7 +124,7 @@ with tab2:
 
 with tab3:
     df_p = cargar_picks()
-    if df_p.empty: st.info("Aún no has guardado jugadas.")
+    if not df_p: st.info("Aún no has guardado jugadas.")
     else:
         st.dataframe(df_p, use_container_width=True)
         if st.button("🗑️ Borrar historial"):
